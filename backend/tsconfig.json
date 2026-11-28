@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "noEmit": false,
+    "incremental": false,
+    "rootDir": "..",
+    "outDir": "../.backend-dist"
+  },
+  "include": ["./*.ts"],
+  "exclude": []
+}

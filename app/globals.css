@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-bg-white-0 text-text-strong-950 antialiased;
+  }
+}
+
+@layer utilities {
+  /* Inter Display is Inter at its large optical size */
+  .font-display {
+    font-variation-settings: 'opsz' 32;
+  }
+}
+
+/* pop-up menus: the file's 200ms ease-out, with a 4px rise */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* toasts rise in, wait, then fade out */
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* calendar months slide in the direction you moved */
+@keyframes slide-l {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes slide-r {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+/* drawers slide in from the right edge */
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* a wrong code shakes the boxes */
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* dashboard sections fade up on load, staggered with animation-delay */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* the attendance line draws in from the left */
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* stacked bars grow from the left */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* department bars grow from the bottom */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Settings › Preferences, applied to the whole app through <html> data
+   attributes (set by components/settings/preferences.tsx) */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+}
+
+/* Large text: 112.5% root size, so every rem-based size grows together */
+html[data-text='large'] {
+  font-size: 112.5%;
+}
+
+/* Table density: every DataTable cell carries data-cell */
+html[data-density='compact'] [data-cell] {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+html[data-density='comfortable'] [data-cell] {
+  padding-top: 1.125rem;
+  padding-bottom: 1.125rem;
+}
