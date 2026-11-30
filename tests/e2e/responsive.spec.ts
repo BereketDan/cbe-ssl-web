@@ -31,3 +31,25 @@ test.describe('sign-in on a phone', () => {
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeInViewport();
   });
 });
+
+test('mobile navigation opens, moves focus and follows a link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/overview');
+  const trigger = page.getByRole('button', { name: 'Open navigation' });
+  await trigger.click();
+  const drawer = page.getByRole('dialog', { name: 'Navigation' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused();
+  await drawer.getByRole('link', { name: 'Employee', exact: true }).click();
+  await expect(page).toHaveURL(/\/employee$/);
+  await expect(drawer).toBeHidden();
+});
+
+test('reconnecting clears the offline notice', async ({ page, context }) => {
+  await page.goto('/overview');
+  await context.setOffline(true);
+  const notice = page.getByRole('status').filter({ hasText: 'You’re offline' });
+  await expect(notice).toBeVisible();
+  await context.setOffline(false);
+  await expect(notice).toHaveCount(0);
+});

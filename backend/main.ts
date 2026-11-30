@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { timingSafeEqual } from 'node:crypto';
 import { AuthMail } from './auth-mail';
 import { AuthService } from './auth-service';
+import { EmployeeDirectory, EmployeeDirectoryController } from './employee-directory';
 
 type Payload = Record<string, unknown>;
 
@@ -58,7 +59,7 @@ class HealthController {
   health() { return { status: 'ok' }; }
 }
 
-@Module({ controllers: [AuthController, HealthController], providers: [AuthService, AuthMail] })
+@Module({ controllers: [AuthController, HealthController, EmployeeDirectoryController], providers: [AuthService, AuthMail, EmployeeDirectory] })
 class AppModule {}
 
 async function main() {

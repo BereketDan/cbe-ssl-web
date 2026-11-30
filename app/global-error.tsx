@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           >
             Try again
           </button>
-          {error.digest && <p style={{ marginTop: 16, fontSize: 12, color: '#99a0ae' }}>Reference: {error.digest}</p>}
+          {error.digest && <p style={{ marginTop: 16, fontSize: 12, color: '#525866' }}>Reference: {error.digest}</p>}
         </main>
       </body>
     </html>

@@ -194,10 +194,14 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
 
   async lookup(token: unknown, purpose: 'session' | 'verify') {
     if (purpose === 'verify') return this.credential(token, 'verify')?.email;
+    return (await this.sessionUser(token))?.email;
+  }
+
+  async sessionUser(token: unknown) {
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return undefined;
     const { internalAdapter } = await this.auth.$context;
     const current = await internalAdapter.findSession(token);
-    return current && current.session.expiresAt.getTime() > Date.now() ? current.user.email : undefined;
+    return current && current.session.expiresAt.getTime() > Date.now() ? current.user : undefined;
   }
 
   async logout({ token, pending }: Body) {

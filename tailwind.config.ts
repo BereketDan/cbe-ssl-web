@@ -20,7 +20,7 @@ const config: Config = {
         text: {
           'strong-950': '#171717',
           'sub-600': '#5C5C5C',
-          'soft-400': '#A3A3A3',
+          'soft-400': '#686868',
           'disabled-300': '#D1D1D1',
           'white-0': '#FFFFFF',
         },
@@ -40,6 +40,11 @@ const config: Config = {
           stable: '#22D3BB',
         },
         cbe: { gold: '#BA8841' },
+      },
+      textColor: {
+        'state-success': '#137842',
+        'state-error': '#B42335',
+        'state-warning': '#A34409',
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],

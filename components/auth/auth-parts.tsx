@@ -2,9 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { RiArrowLeftSLine, RiGlobalLine, RiUserLine } from '@remixicon/react';
+import { RiArrowLeftSLine, RiUserLine } from '@remixicon/react';
 import { buttonClass } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 
 /* Title block shared by every sign-in screen: the 96px soft circle around a
@@ -44,8 +43,4 @@ export function BackButton({ className }: { className?: string }) {
       Go back
     </button>
   );
-}
-
-export function LanguageSelect() {
-  return <Select size="inline" icon={<RiGlobalLine />} options={['ENG', 'አማ']} aria-label="Language" />;
 }

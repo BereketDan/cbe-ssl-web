@@ -98,7 +98,7 @@ function MetricCard({
       {BARS.map(([left, top, width, height, background], i) => (
         <span key={i} className="absolute" style={{ left, top, width, height, background }} />
       ))}
-      <span className="absolute left-[240px] top-[166px] text-[13.2px] font-medium leading-4 text-[#0CB525]">+97%</span>
+      <span className="absolute left-[240px] top-[166px] text-[13.2px] font-medium leading-4 text-state-success">+97%</span>
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function AuthShowcase({ className }: { className?: string }) {
     const el = panel.current;
     const host = canvasHost.current;
     if (!el || !host) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) return;
 
     let disposed = false;
     let cleanup = () => {};
@@ -238,9 +238,6 @@ export function AuthShowcase({ className }: { className?: string }) {
         el.style.setProperty('--my', eased.y.toFixed(4));
         renderer.render(scene, camera);
       };
-      tick();
-      setLive(true);
-
       cleanup = () => {
         cancelAnimationFrame(frame);
         resize.disconnect();
@@ -252,6 +249,11 @@ export function AuthShowcase({ className }: { className?: string }) {
         renderer.dispose();
         renderer.domElement.remove();
       };
+      tick();
+      setLive(true);
+    }).catch(() => {
+      // A failed animation chunk or renderer should leave the form and static grid usable.
+      if (!disposed) cleanup();
     });
 
     return () => {

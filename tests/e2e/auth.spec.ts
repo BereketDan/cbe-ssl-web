@@ -41,7 +41,7 @@ test.describe('sign-in', () => {
     await page.goto('/login');
     await submitPassword(page, uniqueEmail('code'), 'correct-horse-1');
     await typeCode(page, '1111');
-    await expect(page.getByRole('alert')).toContainText(/tries left/);
+    await expect(page.getByRole('alert').filter({ hasText: /tries left/ })).toBeVisible();
     await expect(page).toHaveURL(/\/verify/);
   });
 

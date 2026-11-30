@@ -21,10 +21,10 @@ export function PageHeader({
         {icon}
       </div>
       <div className="min-w-0 flex-1 basis-48">
-        <h1 className="truncate text-label-lg text-text-strong-950">{title}</h1>
-        <p className="mt-1 truncate text-paragraph-sm text-text-sub-600">{description}</p>
+        <h1 className="break-words text-label-lg text-text-strong-950">{title}</h1>
+        <p className="mt-1 break-words text-paragraph-sm text-text-sub-600">{description}</p>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">{actions}</div>}
     </header>
   );
 }

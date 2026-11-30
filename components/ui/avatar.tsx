@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
    photos exist this shows initials on a soft tone picked from the name.
    Pass src to show a photo instead. */
 const tones = [
-  'bg-[#FFECC0] text-[#C2540A]',
+  'bg-[#FFECC0] text-[#984308]',
   'bg-[#CAC0FF] text-[#351A75]',
   'bg-[#C0EAFF] text-[#124B68]',
   'bg-[#C0D5FF] text-[#122368]',

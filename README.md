@@ -10,7 +10,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. It asks you to sign in (any work email, 8+ character password, code 2468).
+Open http://localhost:3000. The loopback development demo accepts a work email, an 8+ character password, and code 2468. To use NestJS in development, set `AUTH_MODE=backend` in `.env.local` and start `npm run backend:dev` in a separate terminal.
+
+The [quality and rollout checklist](QUALITY.md) tracks verification and outstanding work across the app.
 
 ## Test it
 
@@ -18,7 +20,7 @@ Stop `npm run dev` first (Ctrl + C), then once:
 
 ```bash
 npm install
-npx playwright install chromium
+npm run test:setup
 ```
 
 Then, every time:
@@ -27,15 +29,17 @@ Then, every time:
 npm run check
 ```
 
-That runs five checks in order and stops at the first one that fails:
+The checks run in order and stop at the first failure.
 
 | Step | Command on its own | What it proves |
 |---|---|---|
 | 1. Types | `npm run typecheck` | the TypeScript compiles with no errors |
 | 2. Lint | `npm run lint` | Next.js / React rules (hooks, images, links) pass |
 | 3. Unit tests | `npm test` | sessions, forged / expired cookies, safe redirects, lockout, CSV-injection guard, file names, HTML escaping, date formats, inbox and support rules |
-| 4. Build | `npm run build` | the production build succeeds |
-| 5. Browser tests | `npm run test:e2e` | Chrome signs in and clicks through the built app on port 3100 (below) |
+| 4. Backend build | `npm run backend:build` | NestJS compiles |
+| 5. Frontend build | `npm run build` | the production build succeeds |
+| 6. Auth integration | `npm run test:integration` | a production frontend uses NestJS and an isolated SQLite database |
+| 7. Browser tests | `npm run test:e2e` | Chromium runs the app suite and Firefox and WebKit run mobile sign-in smoke tests |
 
 The browser tests (`tests/e2e`) cover:
 
@@ -54,9 +58,7 @@ When something fails, `npm run test:report` opens a report with a screenshot, a 
 steps and the full accessibility list for each page. The browser tests need `npm run build` first
 when run on their own.
 
-Not covered by these tests: Safari and Firefox (add them in `playwright.config.ts` with
-`npx playwright install`), real devices, screen-reader use, speed under load, and the server-side
-rules a real back end needs (roles, maker / checker, audit storage).
+Physical devices, screen readers, production performance under load, and authorization on future ERP write APIs require separate verification.
 
 ## Two images to export from Figma (optional)
 
@@ -139,10 +141,9 @@ code **2468**. Opening a page while signed out takes you to sign in and back to 
 
 ### Before this goes live (can’t be done in the browser alone)
 
-- Set **`SESSION_SECRET`** (see `.env.example`); production refuses to start without it.
-- Replace the demo rules in `app/api/auth/*` with your identity provider (real passwords, real
-  codes by SMS or authenticator). The lockout counter lives in server memory; with more than one
-  server, use a shared store.
+- Production login and verification use NestJS and Better Auth. Start NestJS with `NODE_ENV=production` and configure the shared `AUTH_INTERNAL_KEY`,
+  `BETTER_AUTH_SECRET`, an HTTPS `AUTH_WEB_ORIGIN`, and SMTP as shown in `.env.example`.
+  The development demo is limited to loopback. Use `AUTH_MODE=backend` to exercise NestJS locally.
 - Every rule that matters must also be checked **on the server**: roles, maker/checker (the demo
   plays maker, reviewer and approver itself), amounts, file scanning for viruses, audit logging.
   Today the data is sample data in the browser.

@@ -209,9 +209,9 @@ export function AttendanceChart() {
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute flex w-[164px] flex-col gap-1 rounded-10 bg-bg-white-0 px-3 py-2.5 shadow-custom-md ring-1 ring-inset ring-stroke-soft-200 transition-[left,top] duration-200 ease-out"
+          className="pointer-events-none absolute flex w-[164px] max-w-full flex-col gap-1 rounded-10 bg-bg-white-0 px-3 py-2.5 shadow-custom-md ring-1 ring-inset ring-stroke-soft-200 transition-[left,top] duration-200 ease-out"
           style={{
-            left: tipLeft ? `calc(${pct(point.x)} - 174px)` : `calc(${pct(point.x)} + 10px)`,
+            left: `clamp(0px, ${tipLeft ? `calc(${pct(point.x)} - 174px)` : `calc(${pct(point.x)} + 10px)`}, calc(100% - 164px))`,
             top: Math.min(H - 70, Math.max(0, point.y - 28)),
           }}
         >

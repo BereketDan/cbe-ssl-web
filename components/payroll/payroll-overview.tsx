@@ -130,13 +130,13 @@ export function PayrollOverview() {
         ]}
       />
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
         <section className="animate-[rise_450ms_ease-out_both] rounded-2xl p-5 ring-1 ring-inset ring-stroke-soft-200" style={{ animationDelay: '80ms' }}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-label-md text-text-strong-950">{RUN.period} payroll readiness</h2>
             <ArrowLink href="/payroll/run">Open run</ArrowLink>
           </div>
-          <div className="mt-5 overflow-x-auto pb-1">
+          <div tabIndex={0} role="region" aria-label="Department payroll totals" className="mt-5 overflow-x-auto pb-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-base">
             <div className="min-w-[440px]">
               <Stepper />
             </div>

@@ -44,19 +44,19 @@ export function Pagination({
 }) {
   const total = Math.max(1, pageCount);
   return (
-    <nav aria-label="Pagination" className={cn('flex items-center gap-6', className)}>
-      <p className="w-[200px] shrink-0 py-1.5 text-paragraph-sm text-text-sub-600">
+    <nav aria-label="Pagination" className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
+      <p className="shrink-0 py-1.5 text-paragraph-sm text-text-sub-600 xl:w-[200px]">
         Page {page} of {total}
       </p>
 
-      <div className="flex flex-1 items-center justify-center gap-2">
+      <div className="order-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-1 sm:order-none sm:w-auto sm:flex-1 sm:gap-2">
         <button type="button" aria-label="First page" disabled={page === 1} onClick={() => onPage(1)} className={arrowClass}>
           <RiArrowLeftDoubleLine />
         </button>
         <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => onPage(page - 1)} className={arrowClass}>
           <RiArrowLeftSLine />
         </button>
-        <ol className="flex items-center gap-2">
+        <ol className="hidden flex-wrap items-center justify-center gap-2 sm:flex">
           {pageList(page, total).map((p, i) => (
             <li key={`${p}-${i}`}>
               {p === '…' ? (
@@ -89,7 +89,7 @@ export function Pagination({
         </button>
       </div>
 
-      <div className="flex w-[200px] shrink-0 justify-end">
+      <div className="flex shrink-0 justify-end xl:w-[200px]">
         <div className="relative">
           <select
             aria-label="Rows per page"

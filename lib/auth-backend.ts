@@ -19,6 +19,6 @@ export async function lookupAuth(purpose: 'session' | 'pending', token?: string)
   if (!token || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return { status: 401 };
   const response = await authBackend('/auth/' + purpose, { headers: { Authorization: 'Bearer ' + token } });
   if (!response.ok) return { status: response.status };
-  const { email } = await response.json() as { email: string };
-  return { status: 200, email };
+  const data = await response.json().catch(() => null);
+  return typeof data?.email === 'string' && data.email ? { status: 200, email: data.email } : { status: 503 };
 }

@@ -81,7 +81,7 @@ export function HelpCentreView() {
   }
 
   return (
-    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+    <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
       <div className="flex min-w-0 flex-col gap-6">
         {/* search */}
         <section className="animate-[rise_300ms_ease-out_both] overflow-hidden rounded-2xl bg-[linear-gradient(120deg,rgba(159,51,142,0.10),rgba(159,51,142,0.02)_60%)] p-6 ring-1 ring-inset ring-stroke-soft-200 sm:p-8">
@@ -145,7 +145,7 @@ export function HelpCentreView() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {shown.map((a, i) => (
                 <ArticleCard key={a.id} article={a} delay={i * 40} onOpen={() => setOpenId(a.id)} />
               ))}
@@ -157,7 +157,7 @@ export function HelpCentreView() {
         {browsing && (
           <section>
             <h2 className="mb-3 text-label-md text-text-strong-950">Browse by topic</h2>
-            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
               {TOPICS.map((t, i) => {
                 const Icon = TOPIC_ICON[t];
                 const list = ARTICLES.filter((a) => a.topic === t);

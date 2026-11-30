@@ -60,7 +60,7 @@ export function AdminOverview() {
       header: '',
       width: 100,
       align: 'end',
-      render: (r) => <RowLink label={`View ${r.department} accounts`} onClick={() => router.push(`/administration/access?department=${encodeURIComponent(r.department)}`)}>View team</RowLink>,
+      render: (r) => <RowLink label={`View team: ${r.department} accounts`} onClick={() => router.push(`/administration/access?department=${encodeURIComponent(r.department)}`)}>View team</RowLink>,
     },
   ];
 

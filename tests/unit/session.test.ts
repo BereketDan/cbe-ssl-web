@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lockedFor, maskEmail, MAX_ATTEMPTS, readPending, readSession, recordFailure, clearFailures, safeNext, sameOrigin, sign } from '@/lib/session';
+import { demoAuthEnabled } from '@/lib/session';
 
 const inAnHour = () => Date.now() + 60 * 60 * 1000;
 
@@ -49,6 +50,9 @@ describe('safeNext (where to go after sign-in)', () => {
     ['javascript:alert(1)'],
     ['/login'],
     ['/verify?next=/x'],
+    ['/employee/../api/auth/logout'],
+    ['/employee/%2e%2e/login'],
+    ['/\texample.invalid'],
     ['/api/auth/logout'],
     ['/' + 'a'.repeat(600)],
   ])('refuses %s', (bad) => {
@@ -62,11 +66,31 @@ describe('safeNext (where to go after sign-in)', () => {
 });
 
 describe('sameOrigin', () => {
+  it('rejects browser requests marked cross-site even without an Origin header', () => {
+    expect(sameOrigin(new Request('http://localhost:3000/api/auth/login', { headers: { 'Sec-Fetch-Site': 'cross-site' } }))).toBe(false);
+  });
+
   it('accepts same-site posts and refuses other sites', () => {
     const mk = (origin?: string) => new Request('http://localhost:3000/api/auth/login', { method: 'POST', headers: origin ? { origin } : {} });
     expect(sameOrigin(mk('http://localhost:3000'))).toBe(true);
     expect(sameOrigin(mk())).toBe(true);
     expect(sameOrigin(mk('https://evil.example'))).toBe(false);
+  });
+});
+
+describe('authentication mode', () => {
+  it('uses NestJS by default in production and limits the test demo to loopback', () => {
+    const request = (host: string) => new Request('http://localhost:3000/api/auth/login', { headers: { host } });
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('AUTH_MODE', '');
+    try {
+      expect(demoAuthEnabled(request('localhost:3000'))).toBe(false);
+      vi.stubEnv('AUTH_MODE', 'test-demo');
+      expect(demoAuthEnabled(request('localhost:3000'))).toBe(true);
+      expect(demoAuthEnabled(request('example.invalid'))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

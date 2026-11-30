@@ -101,7 +101,7 @@ export function LibraryView() {
         action={
           <div className="flex flex-wrap items-center gap-3">
             <Menu
-              label="Category"
+              label={category === 'All categories' ? 'Filter by category' : `Category: ${category}`}
               menuClassName="min-w-[160px]"
               triggerClassName={buttonClass({ variant: 'neutral-stroke', size: 'sm', className: cn(category !== 'All categories' && 'text-text-strong-950 ring-primary-base/40') })}
               trigger={

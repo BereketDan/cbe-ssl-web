@@ -49,6 +49,38 @@ The seed migration supplies shared currencies, permission definitions, notificat
 
 ## Tenancy and authorization
 
+### PostgreSQL Employee directory
+
+After applying migrations `007_employee_directory.sql` and `008_employee_profile.sql`, use a dedicated PostgreSQL login for NestJS. As an administrator, grant that login database connection access and the following schema and function privileges. Replace `cbe_directory_runtime` with the name of the login you provisioned.
+
+```sql
+GRANT USAGE ON SCHEMA erp TO cbe_directory_runtime;
+GRANT EXECUTE ON FUNCTION erp.employee_directory(uuid, text, text, text, integer)
+  TO cbe_directory_runtime;
+GRANT EXECUTE ON FUNCTION erp.employee_profile(uuid, text, uuid)
+  TO cbe_directory_runtime;
+```
+
+Use a non-owner login with no underlying table grants. Configure `ERP_DATABASE_URL` and `ERP_TENANT_ID` in NestJS and `ERP_DIRECTORY_MODE=postgres` in Next.js, then restart both services. The mode also switches local sign-in to NestJS.
+
+Provision an active ERP principal with provider `better-auth` and the account's stable Better Auth user ID as its subject. Give it an active membership in the configured tenant and an entity-scoped role with `workforce.read` set to `granted`. Link by the identity provider's user ID. An email match alone does not grant access.
+
+The directory reads 25 employees at a time and supports name or staff-number search and an exact department filter. A directory row links to the employee's name, staff ID, status, and current primary assignment. The SQL functions enforce tenant, membership, and permission checks and restore their internal context on return. Users with narrower grants need a separately scoped policy.
+
+Apply `009_employee_name_edit.sql` and grant the runtime login access to its function to enable first, middle, and last name edits on live profiles. Editors need an active, entity-scoped `workforce.edit` grant in addition to the `workforce.read` grant used to navigate from the directory. A revision check protects concurrent edits. PostgreSQL records an audit event with the actor and employee for each actual name change.
+
+```sql
+GRANT EXECUTE ON FUNCTION erp.employee_name_edit(uuid, text, uuid, uuid, text, text, text)
+  TO cbe_directory_runtime;
+```
+
+Apply `010_employee_onboarding.sql` and grant the runtime login access to its function to enable **Add Employee** in PostgreSQL mode. The form uses active tenant subsidiaries, their direct branches, positions, and grades. The employee starts in `pending` status. PostgreSQL inserts the employee, initial primary assignment, and audit event together. Users need entity-scoped `workforce.edit` to create records and `workforce.read` to view the resulting profile.
+
+```sql
+GRANT EXECUTE ON FUNCTION erp.employee_onboarding(uuid, text, jsonb)
+  TO cbe_directory_runtime;
+```
+
 Create a fresh transaction for every authenticated operation. NestJS should map the Better Auth user ID to `erp.principals(provider, subject)`, verify the selected membership and role or ownership scope, and set tenant and actor from that verified server context. Keep those settings transaction-local, including when pooling connections.
 
 ```sql

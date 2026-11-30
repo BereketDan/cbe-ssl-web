@@ -22,16 +22,14 @@ export const prototypeProfile = getProfile('EMP-001') as Profile;
    and six facts in two columns, 21px apart, each with a 40px Key Icon. */
 function Fact({ icon: Icon, label, value }: { icon: ComponentType<{ className?: string }>; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-white-0 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200">
-        <Icon aria-hidden className="size-5 text-text-sub-600" />
-      </span>
-      <div className="flex min-w-0 flex-col gap-1">
-        <dt className="text-subheading-xs uppercase text-text-soft-400">{label}</dt>
-        <dd className="truncate text-paragraph-sm text-text-strong-950" title={value}>
-          {value}
-        </dd>
-      </div>
+    <div className="relative flex min-w-0 flex-col gap-1 pl-[52px]">
+      <dt className="text-subheading-xs uppercase text-text-soft-400">
+        <span aria-hidden className="absolute left-0 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-bg-white-0 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200">
+          <Icon className="size-5 text-text-sub-600" />
+        </span>
+        {label}
+      </dt>
+      <dd className="break-words text-paragraph-sm text-text-strong-950">{value}</dd>
     </div>
   );
 }
@@ -45,7 +43,7 @@ export function SummaryTab({ profile }: { profile: Profile }) {
       <h2 className="mt-7 text-label-sm font-bold text-text-strong-950">Employee summary</h2>
       <p className="mt-2 text-paragraph-sm text-text-sub-600">{profile.summary}</p>
 
-      <dl className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-[21px] gap-y-[23px]">
+      <dl className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-[21px] gap-y-[23px]">
         <Fact icon={RiBuilding2Line} label="Department / branch" value={d.departmentBranch} />
         <Fact icon={RiBriefcaseLine} label="Position & grade" value={d.positionGrade} />
         <Fact icon={RiUserStarLine} label="Reports to" value={d.reportsTo} />

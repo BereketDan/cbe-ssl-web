@@ -14,15 +14,16 @@ test.describe('notifications', () => {
 
   test('the Archived tab only lists archived notices', async ({ page }) => {
     await page.goto('/notifications/archived');
-    await expect(page.getByText('Password expires soon')).toBeVisible();
-    await expect(page.getByText('Leave balance reminder')).toHaveCount(0);
+    const archive = page.getByRole('table', { name: 'Archived notifications' });
+    await expect(archive.getByText('Password expires soon', { exact: true })).toBeVisible();
+    await expect(archive.getByText('Leave balance reminder', { exact: true })).toHaveCount(0);
   });
 });
 
 test.describe('support', () => {
   test('an empty request is refused, a complete one is sent', async ({ page }) => {
     await page.goto('/support');
-    await page.getByRole('button', { name: 'New request' }).click();
+    await page.locator('main header').getByRole('button', { name: 'New request', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'New support request' });
     await expect(drawer).toBeVisible();
 
@@ -41,7 +42,7 @@ test.describe('support', () => {
 
   test('a file that is not PNG, JPEG or PDF is refused', async ({ page }) => {
     await page.goto('/support');
-    await page.getByRole('button', { name: 'New request' }).click();
+    await page.locator('main header').getByRole('button', { name: 'New request', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'New support request' });
     await drawer.locator('input[type="file"]').setInputFiles({ name: 'invoice.pdf.exe', mimeType: 'application/x-msdownload', buffer: Buffer.from('MZ') });
     await expect(drawer.getByText('Use a PNG, JPEG or PDF file.')).toBeVisible();
@@ -60,7 +61,7 @@ test.describe('add employee', () => {
   test('Continue with empty fields lists what to fix', async ({ page }) => {
     await page.goto('/employee/new');
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('alert')).toContainText(/Fix the \d+ highlighted fields/);
+    await expect(page.getByRole('alert').filter({ hasText: /Fix the \d+ highlighted fields/ })).toBeVisible();
   });
 
   test('a badly formatted staff ID is caught', async ({ page }) => {
@@ -100,7 +101,7 @@ test.describe('preferences', () => {
 test.describe('sidebar', () => {
   test('collapsing is remembered', async ({ page }) => {
     await page.goto('/overview');
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await page.getByRole('button', { name: /collapse sidebar/i }).click();
     await page.reload();
     await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
   });

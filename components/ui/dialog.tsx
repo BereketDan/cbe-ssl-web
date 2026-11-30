@@ -14,6 +14,7 @@ export function Dialog({
   children,
   footer,
   className,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -22,6 +23,7 @@ export function Dialog({
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -40,7 +42,8 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onCancel={(e) => { if (!dismissible) e.preventDefault(); }}
+      onClick={(e) => dismissible && e.target === ref.current && onClose()}
       className={cn(
         'w-[400px] max-w-[calc(100vw-32px)] rounded-2xl bg-bg-white-0 p-0 text-text-strong-950 shadow-custom-md backdrop:bg-[#0E121B]/25 backdrop:backdrop-blur-[2px]',
         'open:animate-[menu-in_200ms_ease-out]',
@@ -58,14 +61,14 @@ export function Dialog({
             </p>
           )}
         </div>
-        <button
+        {dismissible && <button
           type="button"
           aria-label="Close"
           onClick={onClose}
           className="flex size-6 items-center justify-center rounded-md text-text-soft-400 transition duration-200 ease-out hover:bg-bg-weak-50 hover:text-text-strong-950"
         >
           <RiCloseLine className="size-[18px]" />
-        </button>
+        </button>}
       </div>
       {children && <div className="px-5 py-4">{children}</div>}
       {footer && <div className="flex justify-end gap-3 border-t border-stroke-soft-200 px-5 py-4">{footer}</div>}

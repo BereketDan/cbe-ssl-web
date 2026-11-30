@@ -64,17 +64,38 @@ export function cookieOptions(maxAgeSeconds?: number) {
   };
 }
 
-/* rejects posts from other websites (the cookies are SameSite=Lax too) */
+export function requestOrigin(req: Request) {
+  const url = new URL(req.url);
+  const host = req.headers.get('host');
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+    const aliases = ['localhost', '127.0.0.1'].map((name) => url.port ? `${name}:${url.port}` : name);
+    if (host && aliases.includes(host)) return `${url.protocol}//${host}`;
+  }
+  return url.origin;
+}
+
+export function demoAuthEnabled(req: Request) {
+  const host = req.headers.get('host');
+  const local = !!host && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
+    && /^(localhost|127\.0\.0\.1)$/.test(new URL(req.url).hostname);
+  return local && process.env.AUTH_MODE !== 'backend' && process.env.ERP_DIRECTORY_MODE !== 'postgres' && (
+    process.env.NODE_ENV !== 'production' || process.env.AUTH_MODE === 'test-demo'
+  );
+}
+
+/* rejects cross-site browser posts, including requests without an Origin */
 export function sameOrigin(req: Request) {
   const origin = req.headers.get('origin');
-  return !origin || origin === new URL(req.url).origin;
+  return req.headers.get('sec-fetch-site') !== 'cross-site' && (!origin || origin === requestOrigin(req));
 }
 
 /* only same-site paths, so ?next= can't send someone to another website */
 export function safeNext(next: string | null | undefined, fallback = '/overview') {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.length > 512) return fallback;
-  if (/^\/(login|verify|forgot-password|api)(\/|\?|$)/.test(next)) return fallback;
-  return next;
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.length > 512 || /[\\\u0000-\u0020\u007f]/.test(next)) return fallback;
+  const base = 'https://redirect.invalid';
+  const destination = new URL(next, base);
+  if (destination.origin !== base || /^\/(login|verify|forgot-password|api)(\/|$)/i.test(destination.pathname)) return fallback;
+  return destination.pathname + destination.search + destination.hash;
 }
 
 /* d•••t@cbe.com.et: shown on the code screen instead of the full address */

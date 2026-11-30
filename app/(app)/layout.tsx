@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Sidebar } from '@/components/layout/sidebar';
 import { SessionGuard } from '@/components/layout/session-guard';
+import { NetworkStatus } from '@/components/layout/network-status';
 import { NotificationsProvider } from '@/components/notifications/notifications-store';
 import { PreferencesRoot } from '@/components/settings/preferences';
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <NotificationsProvider>
-      <div className="flex min-h-screen bg-bg-white-0">
+      <div className="flex min-h-screen flex-col bg-bg-white-0 lg:flex-row">
         <PreferencesRoot />
         <SessionGuard />
         <a
@@ -22,7 +23,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <Sidebar />
-        <main id="content" className="flex min-w-0 flex-1 flex-col">
+        <main id="content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
+          <NetworkStatus />
           {children}
         </main>
       </div>

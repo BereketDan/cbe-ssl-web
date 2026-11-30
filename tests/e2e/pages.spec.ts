@@ -139,7 +139,7 @@ test.describe('security headers', () => {
     const h = res.headers();
     expect(h['x-frame-options']).toBe('DENY');
     expect(h['x-content-type-options']).toBe('nosniff');
-    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['referrer-policy']).toBe('no-referrer');
     expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(h['content-security-policy']).toContain("object-src 'none'");
     expect(h['content-security-policy']).not.toContain('unsafe-eval');

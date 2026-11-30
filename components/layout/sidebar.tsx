@@ -10,7 +10,9 @@ import {
   RiHeadphoneLine,
   RiHistoryLine,
   RiLogoutBoxRLine,
+  RiMenuLine,
   RiSettings2Line,
+  RiSideBarLine,
   RiWalletLine,
 } from '@remixicon/react';
 import { CbeMark } from '@/components/brand/cbe-mark';
@@ -18,6 +20,7 @@ import { loadPreferences } from '@/components/settings/preferences';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Drawer } from '@/components/ui/drawer';
 import { Badge } from '@/components/ui/feedback';
 import { signOut } from '@/lib/auth';
 import { cn } from '@/lib/cn';
@@ -44,6 +47,14 @@ const SUPPORT: NavItem[] = [
 
 const STORAGE_KEY = 'cbe.sidebar';
 
+function savedCollapsePreference() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'collapsed';
+  } catch {
+    return false;
+  }
+}
+
 const SETTINGS_TAB_HREF: Record<string, string> = {
   Overview: '/settings',
   'My profile': '/settings/profile',
@@ -52,11 +63,12 @@ const SETTINGS_TAB_HREF: Record<string, string> = {
   Notifications: '/settings/notifications',
 };
 
-function SidebarItem({ item, active, collapsed }: { item: NavItem; active: boolean; collapsed: boolean }) {
+function SidebarItem({ item, active, collapsed, onNavigate }: { item: NavItem; active: boolean; collapsed: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
+      onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? item.label : undefined}
       title={collapsed ? item.label : undefined}
@@ -89,14 +101,15 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 1023px)');
-    const saved = localStorage.getItem(STORAGE_KEY);
-    setCollapsed(narrow.matches || saved === 'collapsed');
+    setCollapsed(narrow.matches || savedCollapsePreference());
     const onChange = (e: MediaQueryListEvent) => {
       if (e.matches) setCollapsed(true);
-      else setCollapsed(localStorage.getItem(STORAGE_KEY) === 'collapsed');
+      else setCollapsed(savedCollapsePreference());
     };
     narrow.addEventListener('change', onChange);
     return () => narrow.removeEventListener('change', onChange);
@@ -105,7 +118,11 @@ export function Sidebar() {
   function toggle() {
     const next = !collapsed;
     setCollapsed(next);
-    localStorage.setItem(STORAGE_KEY, next ? 'collapsed' : 'expanded');
+    try {
+      localStorage.setItem(STORAGE_KEY, next ? 'collapsed' : 'expanded');
+    } catch {
+      // The navigation control still works when storage is blocked.
+    }
   }
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -114,25 +131,42 @@ export function Sidebar() {
   const [settingsHref, setSettingsHref] = useState('/settings');
   useEffect(() => {
     setSettingsHref(SETTINGS_TAB_HREF[loadPreferences().defaultTab] ?? '/settings');
+    setMobileOpen(false);
   }, [pathname]);
 
   return (
+    <>
+    <div className="flex items-center justify-between border-b border-stroke-soft-200 px-4 py-2 lg:hidden">
+      <CbeMark compact />
+      <button type="button" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="grid size-11 place-items-center rounded-lg text-text-strong-950 focus-visible:ring-2 focus-visible:ring-primary-base">
+        <RiMenuLine aria-hidden className="size-6" />
+      </button>
+    </div>
+    <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title="Navigation">
+      <nav aria-label="Mobile navigation" className="flex flex-col gap-2 px-5 pb-5">
+        {[...MAIN, ...SUPPORT].map((item) => (
+          <SidebarItem key={item.href} item={item.href === '/settings' ? { ...item, href: settingsHref } : item} active={isActive(item.href)} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+        ))}
+        <Button variant="neutral-stroke" onClick={() => { setMobileOpen(false); setConfirmOut(true); }}>Sign out</Button>
+      </nav>
+    </Drawer>
     <aside
       className={cn(
-        'sticky top-0 flex h-screen shrink-0 flex-col overflow-hidden border-r border-stroke-soft-200 bg-bg-white-0 transition-[width] duration-300 ease-out',
+        'sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-stroke-soft-200 bg-bg-white-0 transition-[width] duration-300 ease-out lg:flex',
         collapsed ? 'w-20' : 'w-[272px]',
       )}
     >
-      <div className={cn('flex h-[76px] shrink-0 items-start pt-7', collapsed ? 'justify-center' : 'pl-[22px]')}>
+      <div className={cn('flex h-[76px] shrink-0 items-center gap-1 px-2', collapsed ? 'justify-center' : 'justify-between')}>
+        {!collapsed && <CbeMark />}
         <button
           type="button"
           onClick={toggle}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="rounded-lg outline-none transition duration-200 ease-out hover:opacity-90 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-base/40"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 focus-visible:ring-2 focus-visible:ring-primary-base"
         >
-          <CbeMark compact={collapsed} />
+          <RiSideBarLine aria-hidden className="size-5" />
         </button>
       </div>
 
@@ -181,9 +215,10 @@ export function Sidebar() {
         </button>
       </div>
 
+    </aside>
       <Dialog
         open={confirmOut}
-        onClose={() => setConfirmOut(false)}
+        onClose={() => { setConfirmOut(false); setSignOutError(false); }}
         title="Sign out of CBE SSL?"
         description="You’ll be signed out on this device, including any other open tabs."
         footer={
@@ -195,7 +230,12 @@ export function Sidebar() {
               disabled={signingOut}
               onClick={async () => {
                 setSigningOut(true);
-                await signOut();
+                  const result = await signOut();
+                  if (!result.ok) {
+                    setSigningOut(false);
+                    setSignOutError(true);
+                    return;
+                  }
                 router.replace('/login');
                 router.refresh();
               }}
@@ -204,7 +244,9 @@ export function Sidebar() {
             </Button>
           </>
         }
-      />
-    </aside>
+      >
+        {signOutError && <p role="alert" className="text-paragraph-sm text-state-error">Could not sign out. Check your connection and try again.</p>}
+      </Dialog>
+    </>
   );
 }

@@ -159,7 +159,7 @@ export function DirectoryTable({ initialRows, department }: { initialRows: Emplo
       {/* Horizontal Filter [1.1], Table: view switcher, then search, filter and sort */}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <ViewSwitcher />
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:justify-end">
           {department && (
             <Link
               href="/employee"
@@ -176,7 +176,7 @@ export function DirectoryTable({ initialRows, department }: { initialRows: Emplo
               setPage(1);
             }}
             aria-label="Search employees"
-            className="w-[300px]"
+            className="w-full max-w-[300px]"
           />
           <Menu
             label="Filter employees"
@@ -222,7 +222,7 @@ export function DirectoryTable({ initialRows, department }: { initialRows: Emplo
       )}
 
       {/* scrolls sideways under 1440; the bottom padding keeps the last row's menu from being clipped */}
-      <div className="-mb-32 mt-[22px] overflow-x-auto pb-32 min-[1440px]:overflow-visible">
+      <div tabIndex={0} role="region" aria-label="Employee directory table" className="relative -mb-32 mt-[22px] max-w-full overflow-x-auto pb-32 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-base">
         <div role="table" aria-label="Employees" aria-rowcount={visible.length} className="min-w-[1104px]">
           <div role="rowgroup">
             <div role="row" className={cn(GRID, 'h-9 rounded-lg bg-bg-weak-50')}>

@@ -6,6 +6,11 @@ CREATE ROLE erp_schema_probe NOLOGIN NOBYPASSRLS;
 GRANT USAGE ON SCHEMA erp TO erp_schema_probe;
 GRANT EXECUTE ON FUNCTION erp.tenant_id(), erp.actor_id(), erp.has_tenant_access() TO erp_schema_probe;
 GRANT SELECT, INSERT ON erp.employees TO erp_schema_probe;
+GRANT EXECUTE ON FUNCTION erp.employee_directory(uuid, text, text, text, integer) TO erp_schema_probe;
+GRANT EXECUTE ON FUNCTION erp.employee_profile(uuid, text, uuid) TO erp_schema_probe;
+GRANT EXECUTE ON FUNCTION erp.employee_name_edit(uuid, text, uuid, uuid, text, text, text) TO erp_schema_probe;
+GRANT EXECUTE ON FUNCTION erp.employee_onboarding(uuid, text, jsonb) TO erp_schema_probe;
+GRANT SELECT ON erp.audit_events TO erp_schema_probe;
 GRANT SELECT ON erp.payroll_register_totals, erp.payroll_run_employees, erp.payroll_amounts,
   erp.pay_components TO erp_schema_probe;
 
@@ -59,8 +64,8 @@ BEGIN
     VALUES (tenant_a,checker,'checker@example.invalid','Checker') RETURNING id INTO member_b;
   INSERT INTO erp.employees(tenant_id,staff_number,first_name,last_name,sex,work_email)
     VALUES (tenant_a,'EMP-001','Fixture','One','unspecified','one@example.invalid') RETURNING id INTO employee;
-  INSERT INTO erp.employees(tenant_id,staff_number,first_name,last_name,sex,work_email)
-    VALUES (tenant_b,'EMP-001','Fixture','Two','unspecified','two@example.invalid');
+  INSERT INTO erp.employees(id,tenant_id,staff_number,first_name,last_name,sex,work_email)
+    VALUES ('1399c429-b0a4-4d58-9f62-415642ae3c50',tenant_b,'EMP-001','Fixture','Two','unspecified','two@example.invalid');
   BEGIN
     UPDATE erp.employees SET id = gen_random_uuid() WHERE id = employee;
     RAISE EXCEPTION 'Mutable UUID';
@@ -75,6 +80,8 @@ BEGIN
     VALUES (tenant_a,'root','Root A','entity') RETURNING id INTO root_a;
   INSERT INTO erp.org_units(tenant_id,code,name,kind)
     VALUES (tenant_b,'root','Root B','entity') RETURNING id INTO root_b;
+  INSERT INTO erp.org_units(tenant_id,code,name,kind)
+    VALUES (tenant_a,'other-root','Root Z','entity');
   BEGIN
     INSERT INTO erp.org_units(tenant_id,parent_id,code,name,kind) VALUES (tenant_a,root_b,'foreign','Foreign','branch');
     RAISE EXCEPTION 'Cross-tenant parent allowed';
@@ -82,6 +89,11 @@ BEGIN
   END;
   INSERT INTO erp.org_units(tenant_id,parent_id,code,name,kind)
     VALUES (tenant_a,root_a,'branch','Branch','branch') RETURNING id INTO branch;
+  INSERT INTO erp.positions(tenant_id,code,title) VALUES (tenant_a,'fixture-position','Fixture Officer');
+  INSERT INTO erp.grades(tenant_id,code,name,rank) VALUES (tenant_a,'fixture-grade','Fixture Grade',1);
+  INSERT INTO erp.employee_assignments(tenant_id,employee_id,unit_id,position_id,grade_id,employment_type,starts_on)
+    SELECT tenant_a,employee,branch,p.id,g.id,'permanent',current_date - 10
+    FROM erp.positions p CROSS JOIN erp.grades g WHERE p.tenant_id = tenant_a AND g.tenant_id = tenant_a;
   BEGIN
     INSERT INTO erp.membership_unit_roles(tenant_id,membership_id,role_id,unit_id)
       VALUES (tenant_b,member_a,gen_random_uuid(),branch);
@@ -89,6 +101,11 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
   INSERT INTO erp.roles(tenant_id,code,name) VALUES (tenant_a,'reviewer','Reviewer');
+  INSERT INTO erp.membership_roles(tenant_id,membership_id,role_id,scope)
+    SELECT tenant_a,member_a,id,'entity' FROM erp.roles WHERE tenant_id = tenant_a AND code = 'reviewer';
+  INSERT INTO erp.role_permissions(tenant_id,role_id,permission_id,access)
+    SELECT tenant_a,r.id,p.id,'granted' FROM erp.roles r CROSS JOIN erp.permissions p
+    WHERE r.tenant_id = tenant_a AND r.code = 'reviewer' AND p.code IN ('workforce.read', 'workforce.edit');
   INSERT INTO erp.workflow_templates(tenant_id,code,name,process)
     VALUES (tenant_a,'leave','Leave','leave') RETURNING id INTO template;
   INSERT INTO erp.workflow_versions(tenant_id,template_id,version,effective_at)
@@ -288,10 +305,87 @@ DO $$
 DECLARE
   allowed_tenant uuid := erp.tenant_id();
   foreign_tenant uuid := current_setting('erp.test_foreign_tenant')::uuid;
+  profile jsonb;
+  employee_id uuid;
+  original_revision uuid;
+  saved_revision uuid;
+  options jsonb;
+  submission jsonb;
+  new_employee uuid;
 BEGIN
   IF (SELECT count(*) FROM erp.employees) <> 1 THEN RAISE EXCEPTION 'Tenant read scope failed'; END IF;
+  profile := erp.employee_profile(allowed_tenant, 'fixture-maker', (SELECT id FROM erp.employees));
+  IF profile->>'staffNumber' IS DISTINCT FROM 'EMP-001' OR profile#>>'{assignment,position}' IS DISTINCT FROM 'Fixture Officer'
+    OR profile ?| ARRAY['email','workEmail','birthDate','phone','address'] THEN
+    RAISE EXCEPTION 'Employee profile has incorrect fields';
+  END IF;
+  IF erp.employee_profile(allowed_tenant, 'fixture-maker', '1399c429-b0a4-4d58-9f62-415642ae3c50') IS NOT NULL THEN
+    RAISE EXCEPTION 'Employee profile leaked a cross-tenant record';
+  END IF;
+  BEGIN
+    PERFORM erp.employee_profile(allowed_tenant, 'fixture-checker', (SELECT id FROM erp.employees));
+    RAISE EXCEPTION 'A member without workforce.read accessed an employee profile';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  IF (erp.employee_directory(allowed_tenant, 'fixture-maker', 'fixture', '', 1)->>'total')::integer <> 1 THEN
+    RAISE EXCEPTION 'Employee directory did not return tenant-local matches';
+  END IF;
+  IF erp.employee_directory(allowed_tenant, 'fixture-maker', 'EMP-001', 'Branch', 1)#>>'{employees,0,position}'
+    IS DISTINCT FROM 'Fixture Officer' THEN
+    RAISE EXCEPTION 'Employee directory did not resolve the current assignment';
+  END IF;
+  IF (erp.employee_directory(allowed_tenant, 'fixture-maker', '', 'Unknown department', 1)->>'total')::integer <> 0 THEN
+    RAISE EXCEPTION 'Directory department filter was ignored';
+  END IF;
+  IF (erp.employee_directory(allowed_tenant, 'fixture-maker', '%', '', 10000)->>'total')::integer <> 0 THEN
+    RAISE EXCEPTION 'Directory text search did not treat wildcard characters literally';
+  END IF;
+  IF erp.tenant_id() IS DISTINCT FROM allowed_tenant THEN
+    RAISE EXCEPTION 'The directory function changed the caller tenant scope';
+  END IF;
+  BEGIN
+    PERFORM erp.employee_directory(allowed_tenant, 'fixture-checker', '', '', 1);
+    RAISE EXCEPTION 'A member without workforce.read accessed the directory';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM erp.employee_directory(foreign_tenant, 'fixture-maker', '', '', 1);
+    RAISE EXCEPTION 'Directory leaked another tenant';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   IF (SELECT net FROM erp.payroll_register_totals) IS DISTINCT FROM 900.1250::numeric THEN
     RAISE EXCEPTION 'Exact payroll total or view RLS failed';
+  END IF;
+  SELECT id INTO employee_id FROM erp.employees;
+  profile := erp.employee_name_edit(allowed_tenant, 'fixture-maker', employee_id, NULL, NULL, NULL, NULL);
+  original_revision := (profile->>'revision')::uuid;
+  BEGIN
+    PERFORM erp.employee_name_edit(allowed_tenant, 'fixture-checker', employee_id, original_revision, 'Denied', NULL, 'Name');
+    RAISE EXCEPTION 'Employee edit permission was bypassed';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM erp.employee_name_edit(allowed_tenant, 'fixture-maker', employee_id, original_revision, ' ', NULL, 'Name');
+    RAISE EXCEPTION 'An invalid employee name was accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+  IF erp.employee_name_edit(allowed_tenant, 'fixture-maker', '1399c429-b0a4-4d58-9f62-415642ae3c50',
+    original_revision, 'Denied', NULL, 'Name') IS NOT NULL THEN
+    RAISE EXCEPTION 'Employee edit crossed tenant boundaries';
+  END IF;
+  profile := erp.employee_name_edit(allowed_tenant, 'fixture-maker', employee_id, original_revision, 'Updated', NULL, 'Fixture');
+  saved_revision := (profile->>'revision')::uuid;
+  IF profile->>'firstName' IS DISTINCT FROM 'Updated' OR saved_revision IS NULL OR saved_revision = original_revision THEN
+    RAISE EXCEPTION 'Employee name or revision was not updated';
+  END IF;
+  IF erp.employee_name_edit(allowed_tenant, 'fixture-maker', employee_id, original_revision, 'Stale', NULL, 'Fixture')
+    IS DISTINCT FROM '{"conflict":true}'::jsonb THEN
+    RAISE EXCEPTION 'Stale employee revision was accepted';
+  END IF;
+  PERFORM erp.employee_name_edit(allowed_tenant, 'fixture-maker', employee_id, saved_revision, 'Updated', NULL, 'Fixture');
+  IF (SELECT count(*) FROM erp.audit_events WHERE action = 'employee.name.updated' AND object_id = employee_id
+      AND created_by = erp.actor_id()) <> 1 THEN
+    RAISE EXCEPTION 'Employee edit audit did not record exactly one change';
   END IF;
   BEGIN
     INSERT INTO erp.employees(tenant_id,staff_number,first_name,last_name,sex,work_email)
@@ -299,6 +393,47 @@ BEGIN
     RAISE EXCEPTION 'Tenant write escaped RLS';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  options := erp.employee_onboarding(allowed_tenant, 'fixture-maker', NULL);
+  IF jsonb_array_length(options->'subsidiaries') <> 2 OR jsonb_array_length(options->'branches') <> 1 THEN
+    RAISE EXCEPTION 'Onboarding options leaked another tenant or missed local branches';
+  END IF;
+  submission := jsonb_build_object(
+    'subsidiary', options#>>'{subsidiaries,0,id}', 'branch', options#>>'{branches,0,id}',
+    'position', options#>>'{positions,0,id}', 'grade', options#>>'{grades,0,id}',
+    'staffId', 'EMP-002', 'firstName', 'New', 'lastName', 'Hire', 'sex', 'unspecified',
+    'workEmail', 'NEW@example.invalid', 'employmentType', 'permanent', 'startDate', current_date::text);
+  BEGIN
+    PERFORM erp.employee_onboarding(allowed_tenant, 'fixture-checker', submission);
+    RAISE EXCEPTION 'A member without edit permission created an employee';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM erp.employee_onboarding(allowed_tenant, 'fixture-maker', submission || jsonb_build_object('subsidiary', options#>>'{subsidiaries,1,id}'));
+    RAISE EXCEPTION 'A mismatched subsidiary was accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+  BEGIN
+    PERFORM erp.employee_onboarding(allowed_tenant, 'fixture-maker', submission || '{"employmentType":"contract"}'::jsonb);
+    RAISE EXCEPTION 'A contract without an end date was accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+  new_employee := (erp.employee_onboarding(allowed_tenant, 'fixture-maker', submission)->>'id')::uuid;
+  BEGIN
+    PERFORM erp.employee_onboarding(allowed_tenant, 'fixture-maker', submission);
+    RAISE EXCEPTION 'A duplicate staff ID was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM erp.employee_onboarding(allowed_tenant, 'fixture-maker', submission || '{"staffId":"EMP-003"}'::jsonb);
+    RAISE EXCEPTION 'A duplicate work email was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+  IF erp.employee_profile(allowed_tenant, 'fixture-maker', new_employee)#>>'{assignment,position}' IS DISTINCT FROM 'Fixture Officer'
+    OR (SELECT count(*) FROM erp.employees WHERE staff_number IN ('EMP-002', 'EMP-003')) <> 1
+    OR (SELECT count(*) FROM erp.audit_events WHERE action = 'employee.created' AND created_by = erp.actor_id() AND object_id = new_employee) <> 1
+    OR erp.tenant_id() IS DISTINCT FROM allowed_tenant THEN
+    RAISE EXCEPTION 'Onboarding did not save employee, assignment, and audit in the expected scope';
+  END IF;
   PERFORM set_config('erp.tenant_id', foreign_tenant::text, true);
   IF (SELECT count(*) FROM erp.employees) <> 0 THEN RAISE EXCEPTION 'Missing membership did not deny access'; END IF;
   PERFORM set_config('erp.tenant_id', '', true);

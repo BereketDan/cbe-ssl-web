@@ -1,3 +1,5 @@
+import { postBackendAuth } from '@/lib/auth-gateway';
+import { demoAuthEnabled } from '@/lib/session';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   clearFailures,
@@ -21,6 +23,7 @@ const DEMO_SIGNIN_CODE = '2468';
    attempt and send the visitor back to sign in. On success it swaps the
    pending cookie for the session cookie. */
 export async function POST(req: NextRequest) {
+  if (!demoAuthEnabled(req)) return postBackendAuth(req, 'verify');
   if (!sameOrigin(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
 
   const pending = await readPending(req.cookies.get(PENDING_COOKIE)?.value);

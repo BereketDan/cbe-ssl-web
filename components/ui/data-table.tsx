@@ -62,7 +62,7 @@ export function DataTable<T>({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label={label} className="relative max-w-full overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-base">
         <div role="table" aria-label={label} aria-rowcount={rows.length} style={{ minWidth }}>
           <div role="row" className="grid h-9 rounded-lg bg-bg-weak-50" style={template}>
             {columns.map((c) => (

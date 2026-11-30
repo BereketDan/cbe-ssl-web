@@ -56,7 +56,7 @@ export function LoginForm({ sessionExpired = false, next }: { sessionExpired?: b
     <>
       {sessionExpired && <BackButton />}
       <div className="w-full max-w-[371px]">
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+        <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
           <AuthHeading title="Login to your account" description="Enter your details to login." />
 
           <div className="flex flex-col gap-3">

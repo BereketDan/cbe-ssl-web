@@ -11,7 +11,7 @@ import { Button, buttonClass } from '@/components/ui/button';
    which could reveal how the system works. */
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error(error); // send to your error monitoring here
+    console.error('ERP page failed', { reference: error.digest });
   }, [error]);
 
   return (

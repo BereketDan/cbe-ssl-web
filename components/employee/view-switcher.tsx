@@ -16,7 +16,7 @@ const VIEWS = [
 export function ViewSwitcher() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Employee views" className="flex h-9 w-[320px] shrink-0 gap-1 rounded-10 bg-bg-weak-50 p-1">
+    <nav aria-label="Employee views" className="flex h-9 w-full max-w-[320px] shrink-0 gap-1 rounded-10 bg-bg-weak-50 p-1">
       {VIEWS.map((v) => {
         const active = pathname === v.href;
         return (

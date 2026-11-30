@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 /* lg: sign-in screens (43×42 seal, 16px gap). md: sidebar (38×38, 10px gap).
@@ -11,11 +11,12 @@ const SEAL_SRC = '/brand/cbe-seal.png';
 
 /* Gold coin on three cream petals, after the file's seal */
 function SealDrawing({ size }: { size: number }) {
+  const gradient = useId();
   const ridges = Array.from({ length: 36 }, (_, i) => (i * 360) / 36);
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 38 38" className="shrink-0">
       <defs>
-        <radialGradient id="cbe-coin" cx="40%" cy="35%" r="70%">
+        <radialGradient id={gradient} cx="40%" cy="35%" r="70%">
           <stop offset="0%" stopColor="#E9C46A" />
           <stop offset="60%" stopColor="#C9973F" />
           <stop offset="100%" stopColor="#9A6B22" />
@@ -31,7 +32,7 @@ function SealDrawing({ size }: { size: number }) {
           strokeWidth=".5"
         />
       ))}
-      <circle cx="19" cy="19" r="10.2" fill="url(#cbe-coin)" />
+      <circle cx="19" cy="19" r="10.2" fill={`url(#${gradient})`} />
       {ridges.map((a) => (
         <line key={a} x1="19" y1="9.3" x2="19" y2="10.4" transform={`rotate(${a} 19 19)`} stroke="#8A5E1C" strokeWidth=".45" />
       ))}
@@ -53,7 +54,7 @@ function Seal({ width, height }: { width: number; height: number }) {
     if (el && el.complete && el.naturalWidth === 0) setMissing(true);
   }, []);
 
-  if (missing) return <SealDrawing size={Math.max(width, height)} />;
+  if (missing || process.env.NEXT_PUBLIC_CBE_SEAL_AVAILABLE !== 'true') return <SealDrawing size={Math.max(width, height)} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -75,7 +76,7 @@ export function CbeMark({ size = 'md', compact = false, className }: { size?: 'm
       <Seal width={lg ? 43 : 38} height={lg ? 42 : 38} />
       {!compact && (
         <div aria-hidden className="flex min-w-0 animate-[rise_300ms_ease-out_both] flex-col gap-1">
-          <span lang="am" className="whitespace-nowrap text-[14px] font-bold leading-[19px] text-cbe-gold">
+          <span lang="am" className="whitespace-nowrap text-[14px] font-bold leading-[19px] text-[#80571F]">
             የኢትዮጵያ ንግድ ባንክ
           </span>
           <span

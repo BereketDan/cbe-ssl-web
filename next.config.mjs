@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 /** @type {import('next').NextConfig} */
 const dev = process.env.NODE_ENV !== 'production';
 
@@ -21,7 +23,7 @@ const securityHeaders = [
   { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Referrer-Policy', value: 'no-referrer' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   /* HSTS (force HTTPS) belongs on the real HTTPS host or load balancer, not
@@ -31,6 +33,7 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_CBE_SEAL_AVAILABLE: String(existsSync(new URL('./public/brand/cbe-seal.png', import.meta.url))) },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

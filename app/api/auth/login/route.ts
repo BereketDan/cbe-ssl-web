@@ -1,3 +1,5 @@
+import { postBackendAuth } from '@/lib/auth-gateway';
+import { demoAuthEnabled } from '@/lib/session';
 import { NextResponse, type NextRequest } from 'next/server';
 import { clearFailures, cookieOptions, lockedFor, PENDING_COOKIE, PENDING_MINUTES, recordFailure, sameOrigin, sign } from '@/lib/session';
 
@@ -6,6 +8,7 @@ import { clearFailures, cookieOptions, lockedFor, PENDING_COOKIE, PENDING_MINUTE
    characters. Five wrong tries lock that email for a minute. On success
    a short-lived signed cookie lets the visitor open /verify. */
 export async function POST(req: NextRequest) {
+  if (!demoAuthEnabled(req)) return postBackendAuth(req, 'login');
   if (!sameOrigin(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
 
   const body = await req.json().catch(() => null);
